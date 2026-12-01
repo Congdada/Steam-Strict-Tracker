@@ -4,16 +4,17 @@ on:
   push:
     branches: [develop]
     paths:
-      - 'app/**'
-      - 'launcher/**'
-      - 'Build_Full_Offline_Windows.ps1'
-      - 'VERSION'
+      - 'Steam_Strict_Tracker_v1.8.1_GitHub_Source/**'
+      - '.github/workflows/windows-build.yml'
 permissions:
   contents: read
 jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: Steam_Strict_Tracker_v1.8.1_GitHub_Source
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -51,6 +52,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: SST-Windows-offline-build
-          path: dist/Steam_Strict_Tracker_v*_Full_Offline.zip*
+          path: Steam_Strict_Tracker_v1.8.1_GitHub_Source/dist/Steam_Strict_Tracker_v*_Full_Offline.zip*
           if-no-files-found: error
           retention-days: 14
