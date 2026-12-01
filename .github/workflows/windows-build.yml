@@ -1,0 +1,56 @@
+name: Windows offline build
+on:
+  workflow_dispatch:
+  push:
+    branches: [develop]
+    paths:
+      - 'app/**'
+      - 'launcher/**'
+      - 'Build_Full_Offline_Windows.ps1'
+      - 'VERSION'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.x'
+          cache: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Check source completeness
+        shell: pwsh
+        run: |
+          $v = (Get-Content VERSION -Raw).Trim()
+          foreach ($f in @("app/$v/tracker.py","app/$v/DesktopHost.cs","app/$v/sst.ico","launcher/main_windows.go","Build_Full_Offline_Windows.ps1")) {
+            if (!(Test-Path $f)) { throw "Missing source: $f" }
+          }
+      - name: Python tests
+        shell: pwsh
+        run: |
+          $v = (Get-Content VERSION -Raw).Trim()
+          Push-Location "app/$v"
+          try { python -m unittest discover -v; if ($LASTEXITCODE -ne 0) { throw 'Python tests failed' } } finally { Pop-Location }
+      - name: Go tests
+        shell: pwsh
+        run: |
+          $env:GO111MODULE = 'off'
+          Push-Location launcher
+          try { go test -v; if ($LASTEXITCODE -ne 0) { throw 'Go tests failed' } } finally { Pop-Location }
+      - name: Build native package
+        shell: powershell
+        run: .\Build_Full_Offline_Windows.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SST-Windows-offline-build
+          path: dist/Steam_Strict_Tracker_v*_Full_Offline.zip*
+          if-no-files-found: error
+          retention-days: 14
