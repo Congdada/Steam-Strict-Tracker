@@ -43,7 +43,7 @@ namespace SST {
       var menu=new MenuStrip(); var file=new ToolStripMenuItem(T("程序", "App"));
       file.DropDownItems.Add(T("打开备用浏览器", "Open in browser"), null, (s,e)=>OpenHome());
       file.DropDownItems.Add(T("最小化到托盘", "Minimize to tray"),null,(s,e)=>Hide());
-      file.DropDownItems.Add(T("关于", "About"),null,(s,e)=>MessageBox.Show(T("Steam Strict Tracker "+version+"\n独立非官方项目\n创意与需求：项目发起人（署名待确认）\nAI 协作开发：ChatGPT", "Steam Strict Tracker "+version+"\nUnofficial project\nConcept: project founder (credit pending)\nAI-assisted development: ChatGPT"),"Steam Strict Tracker"));
+      file.DropDownItems.Add(T("关于", "About"),null,(s,e)=>MessageBox.Show(T("Steam Strict Tracker "+version+"\n独立非官方项目\n创意与需求：Congdada\nAI 协作开发：ChatGPT", "Steam Strict Tracker "+version+"\nUnofficial project\nConcept: Congdada\nAI-assisted development: ChatGPT"),"Steam Strict Tracker"));
       file.DropDownItems.Add(T("退出程序", "Quit"),null,(s,e)=>Quit()); menu.Items.Add(file); MainMenuStrip=menu;
       fallback=new Panel { Dock=DockStyle.Fill, BackColor=BackColor };
       status=new Label { Dock=DockStyle.Top, Height=120, Padding=new Padding(25), ForeColor=Color.White, Text=T("正在初始化独立桌面窗口…", "Initializing desktop window…"), Font=new Font("Segoe UI",12) };

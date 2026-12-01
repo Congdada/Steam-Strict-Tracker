@@ -1,5 +1,6 @@
 # Steam Strict Tracker — Release history
 
+- 2.0.0：Open Source Edition candidate: precompiled native WebView2 host, bundled Python, delayed startup panel, Congdada credit, MIT project source license and release documentation. Final build and smoke test pending; unsigned.
 - 1.8.1：Maintenance: unified version labels, complete bilingual release history, favicon and web app manifest; isolated guest startup to reduce Edge sign-in and sync prompts. Native host still requires a prebuild.
 - 1.8.0：Portable preview: portable directory, data migration, startup conflict diagnostics, no SDK download or compilation at launch; Edge app window fallback.
 - 1.7.1：Startup: removed confirmation prompt, added progress status and reused existing components.

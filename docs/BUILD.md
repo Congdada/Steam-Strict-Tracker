@@ -1,0 +1,3 @@
+# Windows build
+
+The repository root is the project source root. VERSION, launcher/VERSION and app/2.0.0/VERSION agree. Windows Actions runs Python and Go tests, validates the pinned Python ZIP and NuGet SDK signature, compiles the native host and packages the portable ZIP and SHA-256. Run Build_Full_Offline_Windows.ps1 on Windows with Go, .NET SDK, .NET Framework compiler and internet. See Actions artifacts. No SDK download or compilation is performed at ordinary startup. WebView2 Runtime is a separate prerequisite. Release candidate artifacts are unsigned. Do not publish until build, notices and manual Windows smoke test pass. No private test data is bundled.

@@ -1,0 +1,3 @@
+# V2.0.0 release candidate validation
+
+V1.8.1 native Windows build #1 was successful and the owner reported its real-device acceptance. The subsequent startup-delay change was committed on develop. Its build and V2.0.0 final build and Windows smoke test have not yet been verified. V2.0.0 updates source version, author credit, docs, license and regression expectations. The current source filenames and text were screened for known private account strings and common secret patterns, not an exhaustive independent security audit. No private fixture, data directory or credentials are intended to be bundled. Verify artifact content and upstream notices, and test startup online/offline, version, tray, account history, scan and shutdown. No code signature has been obtained.

@@ -12,7 +12,7 @@ class V15Tests(unittest.TestCase):
             (data/(B+'.json')).write_text('{}')
             res=accounts(data,str(root));self.assertEqual([(x['sid'],x['label']) for x in res],[(A,'Alice'),(B,B)]);self.assertNotIn('private_login',str(res))
     def test_version(self):
-        self.assertTrue(parse_manifest({'version':'1.10.0','download_url':'https://example.org/download'})['available'])
+        self.assertTrue(parse_manifest({'version':'99.0.0','download_url':'https://example.org/download'})['available'])
         self.assertFalse(parse_manifest({'version':'1.6.0','download_url':'https://example.org/download'})['available'])
         self.assertFalse(parse_manifest({'version':'1.4.9','download_url':'https://example.org/download'})['available'])
     def test_invalid_manifest(self):

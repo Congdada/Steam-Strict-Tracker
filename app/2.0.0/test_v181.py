@@ -6,7 +6,7 @@ class Release181Tests(unittest.TestCase):
     def test_version_and_history_files(self):
         for name in ('CHANGELOG.md','CHANGELOG.en.md'):
             versions=re.findall(r'^- ([\d.]+)：', (ROOT/name).read_text(encoding='utf-8'),re.M)
-            self.assertEqual(versions,[VERSION,'1.8.0','1.7.1','1.7.0','1.6.1','1.6.0','1.5.0','1.4','1.3','1.2','1.1'])
+            self.assertEqual(versions,[VERSION,'1.8.1','1.8.0','1.7.1','1.7.0','1.6.1','1.6.0','1.5.0','1.4','1.3','1.2','1.1'])
         self.assertEqual(json.loads((ROOT/'update-manifest.example.json').read_text())['version'],VERSION)
     def test_dashboard_assets_http(self):
         with tempfile.TemporaryDirectory() as d:
@@ -23,7 +23,7 @@ class Release181Tests(unittest.TestCase):
                     self.assertEqual(page.count('V'+VERSION),2)
                     self.assertNotIn('__SST_',page);self.assertIn('href="/favicon.ico"',page)
                     self.assertIn('href="/manifest.webmanifest"',page)
-                    for v in ('1.1','1.2','1.3','1.4','1.5.0','1.6.0','1.6.1','1.7.0','1.7.1','1.8.0',VERSION):self.assertIn('<p>'+v+'：',page)
+                    for v in ('1.1','1.2','1.3','1.4','1.5.0','1.6.0','1.6.1','1.7.0','1.7.1','1.8.0','1.8.1',VERSION):self.assertIn('<p>'+v+'：',page)
                 with urllib.request.urlopen(home+'favicon.ico') as r:
                     self.assertEqual(r.headers.get_content_type(),'image/x-icon');self.assertEqual(r.read(),(ROOT/'sst.ico').read_bytes())
                 with urllib.request.urlopen(home+'manifest.webmanifest') as r:

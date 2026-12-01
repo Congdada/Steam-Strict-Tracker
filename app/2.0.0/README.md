@@ -1,4 +1,4 @@
-# Steam Strict Tracker 1.8.1 — Portable Maintenance Preview
+# Steam Strict Tracker 2.0.0 — Open Source Edition
 
 **个人游戏库与严格全成就管理中心 | Library & Achievement Manager**  
 Windows 10/11 x64 · 简体中文 / English · 本地运行 · 非 Valve 官方软件
@@ -11,13 +11,13 @@ Steam 客户端的个人成就总数有时不等于全部游戏成就定义，�
 
 目标是找出真正值得继续攻坚的游戏，而不是修改成就或评价玩家的解锁方式。官方接口存在不可用或不一致的情况，因此严格统计是基于可获得数据的核验结果，不保证涵盖所有未发布、归档或隐藏于接口之外的成就。
 
-## 2. 安装与升级（V1.8.1）
+## 2. 安装与升级（V2.0.0）
 
-**本次提供的是便携预览包，并非完整离线原生桌面包。** 预览包使用系统已有的 Microsoft Edge 应用窗口（无普通浏览器标签栏）显示本地界面；真正的 WebView2 独立宿主及 Windows Python 运行库未随本次 ZIP 打包。源码包含完整离线版 Windows 构建脚本，须由开发者在联网 Windows 环境先构建；该脚本不是普通用户的启动步骤。
+**V2.0.0 发行候选版：** GitHub Actions 生成完整便携 ZIP，包含预编译原生桌面宿主、Python 和 SDK DLL。目标电脑仍需要兼容的 Microsoft WebView2 Runtime。候选版构建及实机复验通过后才发布。
 
-### 2.1 从 V1.8.0 便携版升级（推荐）
+### 2.1 从 V1.8.x 升级（推荐）
 
-彻底退出旧版（含托盘），备份旧目录中的 `data`。将新版 ZIP 解压至新的专用目录，并复制旧版 `data` 和 `runtime` 文件夹至新版根目录（不要复制 `cache` 或旧 EXE）。双击新版 EXE。V1.8.1 使用单独的 `cache/edge-guest-profile`，不改动正常 Edge 配置；访客模式和禁止同步启动参数属于尽力抑制，Edge 版本或策略可能仍显示提示或普通窗口。遇到提示可拒绝，或用托盘备用浏览器。
+退出旧版（含托盘），备份旧目录的 `data`，解压完整的新包，只复制旧 `data` 到新目录。不要复制旧 EXE、runtime 或 cache。双击 `SteamStrictTracker.exe`。正常使用不需要浏览器登录、同步或现场编译。
 
 ### 2.2 首次便携使用（已有 V1.7 用户也适用）
 
@@ -26,7 +26,7 @@ Steam 客户端的个人成就总数有时不等于全部游戏成就定义，�
 3. 若要继承旧版历史，先双击 `Import_Previous_Data.bat`。它只复制旧 `%LOCALAPPDATA%\SteamStrictTracker\data` 的 JSON 与 last_profile.txt，不覆盖目标已有文件，不删除旧数据。
 4. 双击 `SteamStrictTracker.exe`。软件优先使用目录内 `runtime`，若没有会尝试把旧版已安装且带校验标记的 Python 运行库复制过来。启动不下载 NuGet，不现场编译。
 5. 若提示缺少运行库，双击 `Prepare_Runtime.bat` 一次：优先复用旧版运行库，否则从 Python 官网下载固定版本并校验 SHA-256。完成后重新启动。此操作需要联网的情况已明确告知；正常启动不联网下载组件。
-6. 预览包使用 Edge 应用窗口，系统托盘可恢复窗口、打开备用浏览器或退出。关闭窗口不等于退出，后台扫描仍继续。使用 `Open_Browser.bat` 或 `Open_Edge_Window.bat` 前须先彻底退出当前实例。
+6. 完整构建优先使用 WebView2 独立窗口，系统托盘可恢复窗口、打开备用浏览器或退出。关闭窗口不等于退出，后台扫描仍继续。使用 `Open_Browser.bat` 或 `Open_Edge_Window.bat` 前须先彻底退出当前实例。
 
 便携版自身的数据、运行库、缓存和日志均以解压目录为根。Edge 和 Windows 本身仍可能写入各自的系统缓存；没有修改 Steam 文件。退出托盘后删除整个专用目录即可删除这份便携版（包含其中的数据库）。原来安装在 AppData 的旧版不受影响，若不再使用可单独卸载。移动软件前先退出，并复制整个目录。
 
@@ -38,9 +38,9 @@ Steam 客户端的个人成就总数有时不等于全部游戏成就定义，�
 
 ### 2.4 完整离线构建及故障排查
 
-`Build_Full_Offline_Windows.ps1` 是开发者用的构建脚本，需 Windows、Go、.NET SDK、.NET Framework 编译器及网络。它准备校验过的 Python、验证 NuGet 包签名、提前编译 WinForms/WebView2 宿主，再生成 ZIP。普通用户使用生成的 ZIP 时不需要 SDK 或编译器；嵌入式界面仍需系统已有 WebView2 Runtime。此构建流程尚未实际运行验证。
+`Build_Full_Offline_Windows.ps1` 是开发者用的构建脚本，需 Windows、Go、.NET SDK、.NET Framework 编译器及网络。它准备校验过的 Python、验证 NuGet 包签名、提前编译 WinForms/WebView2 宿主，再生成 ZIP。普通用户使用生成的 ZIP 时不需要 SDK 或编译器；嵌入式界面仍需系统已有 WebView2 Runtime。V1.8.1 的 Windows 云端构建及用户原生窗口实机验收已通过，V2.0.0 尚待重新构建及复验。
 
-当前日志为软件目录 `logs/desktop-install.log`。旧服务占用数据库会明确提示冲突，Python 返回退出码 23；退出旧版后再试。不应关闭系统防护。安装器尚未签名，核对来源和 SHA-256；SHA-256 仅验证文件一致性，不是可信发行者证明。原生宿主、托盘、通知、安装卸载的 Windows 实际行为待验证。
+当前日志为软件目录 `logs/desktop-install.log`。旧服务占用数据库会明确提示冲突，Python 返回退出码 23；退出旧版后再试。不应关闭系统防护。安装器尚未签名，核对来源和 SHA-256；SHA-256 仅验证文件一致性，不是可信发行者证明。V2.0.0 的启动优化及其它 Windows 功能仍需复验。
 
 ## 3. 第一次使用（推荐顺序）
 
@@ -169,6 +169,7 @@ Steam 客户端的个人成就总数有时不等于全部游戏成就定义，�
 
 完整双语版本日志见 CHANGELOG.md 与 CHANGELOG.en.md，关于页面自动加载。
 
+- 2.0.0：开源发行候选版：预编译 WebView2 独立窗口、内置 Python、快速启动时隐藏过渡界面、正式署名 Congdada、MIT 项目源码许可证及发行文档。待最终构建及实机复验；未签名。
 - 1.8.1：版本维护版：统一版本显示、完整双语版本日志、网页图标和应用清单；隔离访客启动并减少 Edge 登录及同步提示。原生宿主仍需预编译。
 - 1.8.0：绿色便携预览版：便携目录、数据迁移、冲突诊断、取消 SDK 现场下载及编译，Edge 应用窗口备用。
 - 1.7.1：启动优化：移除启动确认，加入初始化进度，复用已有组件。
@@ -181,12 +182,8 @@ Steam 客户端的个人成就总数有时不等于全部游戏成就定义，�
 - 1.2：游戏库覆盖修复：免费与未审核应用获取范围、手动补录保留。
 - 1.1：个人版：Steam 官方双源严格成就统计、成就缺口、一步之遥、历史和异常保护。
 
-项目发起人：署名待确认；AI 协作开发：ChatGPT。独立非官方项目。
+项目发起人：Congdada；AI 协作开发：ChatGPT。独立非官方项目。原创源码使用 MIT 协议；第三方组件遵循各自授权。
 
 ## English quick start
 
-Extract the complete portable preview ZIP. Quit earlier Tracker instances. Optionally run Import_Previous_Data.bat to copy previous history without overwriting existing data. Launch SteamStrictTracker.exe. It reuses or copies the existing private Python runtime; if unavailable, explicitly run Prepare_Runtime.bat once. The preview uses Edge app mode, not the native WebView2 host; no SDK download or compilation occurs at launch. Use the tray Quit action to stop the service. Data is stored in the portable folder. Optional installer scripts support default or custom directories. The offline native build script requires a developer build environment and is not an end-user startup step. See the Chinese manual for group statistics, filters, and scanning. Windows UI and installer behavior require real-device validation.
-
-## 10. 本发行版测试状态
-
-见本版 TEST_REPORT.md 的实际测试结果。尚未运行 Windows EXE、托盘、安装或卸载。当前环境不能取得官方 Windows Python 与 NuGet SDK，完整原生离线包未构建。见 TEST_REPORT.md。真实收藏样本、账号数据库及密钥未随发行包发布。
+See README.en.md for the portable native build, runtime requirements and upgrade instructions. V2.0.0 is a candidate pending final validation. See TEST_REPORT.md. Never share Steam keys or account data.

@@ -68,7 +68,7 @@ func TestEdgeGuestIsolation(t *testing.T) {
 	if strings.Contains(joined, "--disable-web-security") || strings.Contains(joined, "--no-sandbox") {
 		t.Fatal("unsafe flags")
 	}
-	if version != "1.8.1" {
+	if version != "2.0.0" {
 		t.Fatal(version)
 	}
 }
