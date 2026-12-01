@@ -26,10 +26,13 @@ namespace SST {
     readonly string version=File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"VERSION")).Trim();
     readonly Uri home; readonly string session; readonly bool en;
     readonly NotifyIcon tray; readonly Timer poll; readonly Icon icon;
-    readonly Panel fallback; readonly Label status;
+    readonly Panel fallback; readonly Label status; readonly Button open, install;
     bool exiting; int eventCount;
 #if WEBVIEW
     readonly WebView2 view;
+    readonly Timer startupDelay, startupTimeout;
+    bool startupPending=true;
+    ulong? startupNavigationId;
 #endif
     string T(string zh, string english) { return en ? english : zh; }
     public Host(Uri url, string dir, bool english) {
@@ -44,8 +47,8 @@ namespace SST {
       file.DropDownItems.Add(T("退出程序", "Quit"),null,(s,e)=>Quit()); menu.Items.Add(file); MainMenuStrip=menu;
       fallback=new Panel { Dock=DockStyle.Fill, BackColor=BackColor };
       status=new Label { Dock=DockStyle.Top, Height=120, Padding=new Padding(25), ForeColor=Color.White, Text=T("正在初始化独立桌面窗口…", "Initializing desktop window…"), Font=new Font("Segoe UI",12) };
-      var open=new Button { Text=T("打开备用浏览器", "Open in browser"), Dock=DockStyle.Top, Height=45, ForeColor=Color.Black, BackColor=Color.WhiteSmoke, UseVisualStyleBackColor=false }; open.Click+=(s,e)=>OpenHome();
-      var install=new Button { Text=T("WebView2 官方下载 / 帮助", "WebView2 official download / help"), Dock=DockStyle.Top, Height=45, ForeColor=Color.Black, BackColor=Color.WhiteSmoke, UseVisualStyleBackColor=false }; install.Click+=(s,e)=>External("https://developer.microsoft.com/microsoft-edge/webview2/");
+      open=new Button { Text=T("打开备用浏览器", "Open in browser"), Dock=DockStyle.Top, Height=45, ForeColor=Color.Black, BackColor=Color.WhiteSmoke, UseVisualStyleBackColor=false }; open.Click+=(s,e)=>OpenHome();
+      install=new Button { Text=T("WebView2 官方下载 / 帮助", "WebView2 official download / help"), Dock=DockStyle.Top, Height=45, ForeColor=Color.Black, BackColor=Color.WhiteSmoke, UseVisualStyleBackColor=false }; install.Click+=(s,e)=>External("https://developer.microsoft.com/microsoft-edge/webview2/");
       fallback.Controls.Add(install); fallback.Controls.Add(open); fallback.Controls.Add(status);
 #if WEBVIEW
       view=new WebView2 { Dock=DockStyle.Fill, Visible=false }; Controls.Add(view);
@@ -59,6 +62,12 @@ namespace SST {
       FormClosing+=OnClosing;
       poll=new Timer { Interval=2000 }; poll.Tick+=(s,e)=>PollEvents(); poll.Start();
 #if WEBVIEW
+      // Keep the window transparent until navigation succeeds; only show a neutral loading panel if slow.
+      Opacity=0; open.Visible=false; install.Visible=false;
+      startupDelay=new Timer { Interval=900 };
+      startupDelay.Tick+=(s,e)=>{startupDelay.Stop();if(startupPending && !exiting)Opacity=1;};
+      startupTimeout=new Timer { Interval=20000 };
+      startupTimeout.Tick+=(s,e)=>ShowFailure(T("独立窗口加载超时。请使用备用浏览器或退出后重试。", "Desktop startup timed out. Open in browser or restart the app."));
       Shown+=Init;
 #else
       status.Text=T("WebView2 SDK 不可用，已保留后台扫描服务。请使用备用浏览器；联网后重启安装器重试桌面组件。", "WebView2 SDK unavailable. The local service remains active. Open in browser, then rerun setup when online.");
@@ -71,25 +80,51 @@ namespace SST {
     void OnClosing(object sender, FormClosingEventArgs e) {
       if(!exiting && e.CloseReason==CloseReason.UserClosing) { e.Cancel=true;Hide();tray.ShowBalloonTip(3500,"Steam Strict Tracker",T("程序已进入托盘，后台扫描继续。", "Running in the system tray; scans continue."),ToolTipIcon.Info);return; }
       poll.Stop();tray.Visible=false;tray.Dispose();
+#if WEBVIEW
+      startupPending=false; startupDelay.Stop();startupTimeout.Stop();startupDelay.Dispose();startupTimeout.Dispose();
+#endif
     }
     void External(string url) { try { Uri u; if(Uri.TryCreate(url,UriKind.Absolute,out u) && u.Scheme=="https" && String.IsNullOrEmpty(u.UserInfo)) Process.Start(new ProcessStartInfo(u.AbsoluteUri){UseShellExecute=true}); } catch(Exception e) { MessageBox.Show(e.Message); } }
     void OpenHome(){ try{ Process.Start(new ProcessStartInfo(home.AbsoluteUri){UseShellExecute=true}); }catch(Exception e){MessageBox.Show(e.Message);} }
 #if WEBVIEW
     bool Local(string url) { Uri u;return Uri.TryCreate(url,UriKind.Absolute,out u) && u.Scheme=="http" && u.Host=="127.0.0.1" && u.Port==home.Port && String.IsNullOrEmpty(u.UserInfo); }
+    void ShowFailure(string message) {
+      if(exiting || IsDisposed)return;
+      startupPending=false;startupDelay.Stop();startupTimeout.Stop();
+      Console.Error.WriteLine("Desktop host: "+message);
+      view.Visible=false;status.Text=message;open.Visible=true;install.Visible=true;fallback.Visible=true;Opacity=1;
+    }
+    void ShowReady() {
+      if(!startupPending || exiting || IsDisposed)return;
+      startupPending=false;startupDelay.Stop();startupTimeout.Stop();
+      fallback.Visible=false;view.Visible=true;Opacity=1;
+      Console.WriteLine("Desktop host: initial navigation succeeded");
+    }
     async void Init(object sender,EventArgs e) {
+      startupDelay.Start();startupTimeout.Start();
       try {
         var handle=view.Handle; // ensure HWND exists even while the control is initially hidden
         var opts=new CoreWebView2EnvironmentOptions(); opts.AllowSingleSignOnUsingOSPrimaryAccount=false;
         var env=await CoreWebView2Environment.CreateAsync(null,(Environment.GetEnvironmentVariable("SST_WEBVIEW_DATA_DIR") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SteamStrictTracker","webview2")),opts);
+        if(!startupPending || exiting || IsDisposed)return;
         await view.EnsureCoreWebView2Async(env);
+        if(!startupPending || exiting || IsDisposed)return;
         var core=view.CoreWebView2;
         core.Settings.AreDevToolsEnabled=false;core.Settings.IsPasswordAutosaveEnabled=false;core.Settings.IsGeneralAutofillEnabled=false;core.Settings.IsWebMessageEnabled=false;
-        core.NavigationStarting+=(s,a)=>{ if(!Local(a.Uri)){a.Cancel=true;if(a.IsUserInitiated)External(a.Uri);} };
+        core.NavigationStarting+=(s,a)=>{
+          if(!Local(a.Uri)){a.Cancel=true;if(a.IsUserInitiated)External(a.Uri);return;}
+          if(startupPending && !startupNavigationId.HasValue)startupNavigationId=a.NavigationId;
+        };
+        core.NavigationCompleted+=(s,a)=>{
+          if(!startupPending || !startupNavigationId.HasValue || a.NavigationId!=startupNavigationId.Value)return;
+          if(a.IsSuccess && Local(core.Source))ShowReady();
+          else ShowFailure(T("主界面加载失败。请使用备用浏览器或退出后重试。", "Dashboard failed to load. Open in browser or restart the app.")+"\n"+a.WebErrorStatus);
+        };
         core.NewWindowRequested+=(s,a)=>{a.Handled=true;if(a.IsUserInitiated){if(Local(a.Uri))core.Navigate(a.Uri);else External(a.Uri);}};
         core.PermissionRequested+=(s,a)=>{a.State=CoreWebView2PermissionState.Deny;};
-        core.ProcessFailed+=(s,a)=>{view.Visible=false;fallback.Visible=true;status.Text=T("桌面渲染进程异常，请使用备用浏览器或重启程序。", "Desktop rendering failed. Use the browser fallback or restart the app.");};
-        view.Visible=true;fallback.Visible=false;core.Navigate(home.AbsoluteUri);
-      } catch(Exception ex) {status.Text=T("独立窗口初始化失败。可使用备用浏览器，或安装 Microsoft WebView2 Runtime 后重试。\n", "Desktop initialization failed. Use the browser fallback or install Microsoft WebView2 Runtime and retry.\n")+ex.Message;}
+        core.ProcessFailed+=(s,a)=>ShowFailure(T("桌面渲染进程异常，请使用备用浏览器或重启程序。", "Desktop rendering failed. Use the browser fallback or restart the app."));
+        core.Navigate(home.AbsoluteUri);
+      } catch(Exception ex) {if(startupPending)ShowFailure(T("独立窗口初始化失败。可使用备用浏览器，或安装 Microsoft WebView2 Runtime 后重试。\n", "Desktop initialization failed. Use the browser fallback or install Microsoft WebView2 Runtime and retry.\n")+ex.Message);}
     }
 #endif
     void PollEvents(){
